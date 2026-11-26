@@ -1,0 +1,37 @@
+name: StaS
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+      
+    # • Cloud Execution: runs-on controls the virtual machine inside GitHub's cloud servers, not your local Fedora computer.
+    # • Available GitHub Runners: GitHub only provides hosted virtual machines for Ubuntu Linux, Windows, and macOS. Setting runs-on: fedora-45 will cause the GitHub Action to fail immediately because GitHub does not host Fedora runners.
+    # • Full Compatibility: Static HTML, CSS, JavaScript, and Node.js files pushed from Fedora 45 work identically on GitHub's ubuntu-latest runner.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout StaS
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
