@@ -1,8 +1,10 @@
-name: StaS
+name: StaS CI/CD Pipeline
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main"] # Triggers full CI/CD on every push to main
+  pull_request:
+    branches: ["main"] # Runs CI checks on pull requests without deploying
   workflow_dispatch:
 
 permissions:
@@ -11,17 +13,37 @@ permissions:
   id-token: write
 
 jobs:
+  # --- CONTINUOUS INTEGRATION (CI) ---
+  ci-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Verify required files exist
+        run: |
+          test -f index.html
+          test -f style.css
+          test -f script.js
+
+      - name: Validate HTML syntax
+        uses: Cyb3r-Jak3/html5validator-action@v7.2.0
+        with:
+          root: .
+
+      - name: Check JavaScript syntax
+        run: node --check script.js
+
+  # --- CONTINUOUS DEPLOYMENT (CD) ---
   deploy:
+    needs: ci-check # Only deploys if CI passes!
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-      
-    # • Cloud Execution: runs-on controls the virtual machine inside GitHub's cloud servers, not your local Fedora computer.
-    # • Available GitHub Runners: GitHub only provides hosted virtual machines for Ubuntu Linux, Windows, and macOS. Setting runs-on: fedora-45 will cause the GitHub Action to fail immediately because GitHub does not host Fedora runners.
-    # • Full Compatibility: Static HTML, CSS, JavaScript, and Node.js files pushed from Fedora 45 work identically on GitHub's ubuntu-latest runner.
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout StaS
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Setup Pages
